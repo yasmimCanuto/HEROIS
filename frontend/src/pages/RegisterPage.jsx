@@ -1,95 +1,91 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
-import * as authService from '../services/authService';
 
-export default function RegisterPage() {
+export default function Register() {
+  const { register } = useAuth();
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+  async function handleSubmit(e) {
     e.preventDefault();
     setLoading(true);
     try {
-      await authService.register({ nome, email, senha });
-      toast.success('Conta criada com sucesso!');
-      navigate('/login');
+      await register(nome, email, senha);
     } catch (err) {
-      const msg = err.response?.data?.errors
-        ? err.response.data.errors.map(e => e.mensagem).join(', ')
-        : err.response?.data?.error || 'Erro ao criar conta';
-      toast.error(msg);
+      toast.error(err.response?.data?.error || 'Erro ao criar conta');
     } finally {
       setLoading(false);
     }
-  };
-
-  const inputClass =
-    'w-full rounded-lg border border-slate-700/60 bg-slate-900/60 px-4 py-3 text-sm text-slate-200 placeholder-slate-500 outline-none transition focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/30';
+  }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -right-40 -top-40 h-80 w-80 rounded-full bg-amber-500/5 blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 h-80 w-80 rounded-full bg-cyan-500/5 blur-3xl" />
+    <div className="min-h-screen bg-abyss flex items-center justify-center px-4 relative overflow-hidden">
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-1/3 right-1/3 w-[500px] h-[500px] rounded-full bg-venom/[0.03] blur-[120px]" />
+        <div className="absolute bottom-1/3 left-1/3 w-[400px] h-[400px] rounded-full bg-ember/[0.03] blur-[100px]" />
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="relative w-full max-w-md rounded-2xl border border-slate-800/60 bg-slate-900/40 p-8 backdrop-blur-xl"
-      >
-        <div className="mb-8 text-center">
-          <h1 className="font-display text-2xl font-bold tracking-wider">
-            <span className="bg-gradient-to-r from-cyan-400 to-amber-400 bg-clip-text text-transparent">
-              CRIAR CONTA
-            </span>
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">Torne-se um recrutador de heróis</p>
+      <div className="w-full max-w-md relative z-10">
+        <div className="text-center mb-10">
+          <h1 className="font-display text-ember text-3xl tracking-wider mb-2">Portal de Heróis</h1>
+          <div className="w-16 h-[1px] bg-gradient-to-r from-transparent via-ember to-transparent mx-auto mb-3" />
+          <p className="font-heading text-ash text-xs tracking-[0.2em] uppercase">Crie sua conta</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-300">Nome Completo</label>
+            <label className="block text-ash text-[0.7rem] uppercase tracking-wider mb-2 font-heading">Nome</label>
             <input
-              type="text" value={nome} onChange={(e) => setNome(e.target.value)}
-              placeholder="Seu nome" className={inputClass} required minLength={3}
+              type="text"
+              required
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              className="w-full bg-slate border border-storm rounded px-4 py-3 text-parchment text-sm placeholder-ash/50 transition-all"
+              placeholder="Seu nome de recrutador"
             />
           </div>
+
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-300">Email</label>
+            <label className="block text-ash text-[0.7rem] uppercase tracking-wider mb-2 font-heading">Email</label>
             <input
-              type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="recrutador@email.com" className={inputClass} required
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-slate border border-storm rounded px-4 py-3 text-parchment text-sm placeholder-ash/50 transition-all"
+              placeholder="heroi@exemplo.com"
             />
           </div>
+
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-300">Senha</label>
+            <label className="block text-ash text-[0.7rem] uppercase tracking-wider mb-2 font-heading">Senha</label>
             <input
-              type="password" value={senha} onChange={(e) => setSenha(e.target.value)}
-              placeholder="Mínimo 6 caracteres" className={inputClass} required minLength={6}
+              type="password"
+              required
+              minLength={6}
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              className="w-full bg-slate border border-storm rounded px-4 py-3 text-parchment text-sm placeholder-ash/50 transition-all"
+              placeholder="Mínimo 6 caracteres"
             />
           </div>
-          <button
-            type="submit" disabled={loading}
-            className="w-full rounded-lg bg-gradient-to-r from-cyan-500 to-cyan-600 py-3 font-semibold text-slate-950 transition hover:from-cyan-400 hover:to-cyan-500 disabled:opacity-50"
-          >
+
+          <button type="submit" disabled={loading} className="w-full btn-ember py-3.5 text-sm mt-2">
             {loading ? 'Criando conta...' : 'Criar Conta'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-500">
+        <p className="text-center text-ash text-xs mt-6">
           Já tem conta?{' '}
-          <Link to="/login" className="font-medium text-cyan-400 hover:text-cyan-300">
+          <Link to="/login" className="text-ember hover:text-ember-bright transition-colors">
             Entrar
           </Link>
         </p>
-      </motion.div>
+      </div>
     </div>
   );
 }

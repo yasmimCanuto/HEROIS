@@ -1,87 +1,80 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
-import { useAuth } from '../hooks/useAuth';
-import * as authService from '../services/authService';
 
-export default function LoginPage() {
+export default function Login() {
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
-  const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+  async function handleSubmit(e) {
     e.preventDefault();
     setLoading(true);
     try {
-      const data = await authService.login({ email, senha });
-      login(data.token, data.usuario);
-      toast.success('Login realizado!');
-      navigate('/dashboard');
+      await login(email, senha);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Erro ao fazer login');
     } finally {
       setLoading(false);
     }
-  };
-
-  const inputClass =
-    'w-full rounded-lg border border-slate-700/60 bg-slate-900/60 px-4 py-3 text-sm text-slate-200 placeholder-slate-500 outline-none transition focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/30';
+  }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -left-40 -top-40 h-80 w-80 rounded-full bg-cyan-500/5 blur-3xl" />
-        <div className="absolute -bottom-40 -right-40 h-80 w-80 rounded-full bg-pink-500/5 blur-3xl" />
+    <div className="min-h-screen bg-abyss flex items-center justify-center px-4 relative overflow-hidden">
+      {/* Background gradient */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-1/4 left-1/3 w-[600px] h-[600px] rounded-full bg-ember/[0.03] blur-[120px]" />
+        <div className="absolute bottom-1/4 right-1/3 w-[400px] h-[400px] rounded-full bg-frost/[0.03] blur-[100px]" />
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="relative w-full max-w-md rounded-2xl border border-slate-800/60 bg-slate-900/40 p-8 backdrop-blur-xl"
-      >
-        <div className="mb-8 text-center">
-          <h1 className="font-display text-2xl font-bold tracking-wider">
-            <span className="bg-gradient-to-r from-cyan-400 to-amber-400 bg-clip-text text-transparent">
-              PORTAL DE HERÓIS
-            </span>
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">Acesse sua conta de recrutador</p>
+      <div className="w-full max-w-md relative z-10">
+        {/* Brand */}
+        <div className="text-center mb-10">
+          <h1 className="font-display text-ember text-3xl tracking-wider mb-2">Portal de Heróis</h1>
+          <div className="w-16 h-[1px] bg-gradient-to-r from-transparent via-ember to-transparent mx-auto mb-3" />
+          <p className="font-heading text-ash text-xs tracking-[0.2em] uppercase">Entre na sua conta</p>
         </div>
 
+        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-300">Email</label>
+            <label className="block text-ash text-[0.7rem] uppercase tracking-wider mb-2 font-heading">Email</label>
             <input
-              type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="recrutador@email.com" className={inputClass} required
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-slate border border-storm rounded px-4 py-3 text-parchment text-sm placeholder-ash/50 transition-all"
+              placeholder="heroi@exemplo.com"
             />
           </div>
+
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-300">Senha</label>
+            <label className="block text-ash text-[0.7rem] uppercase tracking-wider mb-2 font-heading">Senha</label>
             <input
-              type="password" value={senha} onChange={(e) => setSenha(e.target.value)}
-              placeholder="••••••" className={inputClass} required
+              type="password"
+              required
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              className="w-full bg-slate border border-storm rounded px-4 py-3 text-parchment text-sm placeholder-ash/50 transition-all"
+              placeholder="Sua senha secreta"
             />
           </div>
-          <button
-            type="submit" disabled={loading}
-            className="w-full rounded-lg bg-gradient-to-r from-cyan-500 to-cyan-600 py-3 font-semibold text-slate-950 transition hover:from-cyan-400 hover:to-cyan-500 disabled:opacity-50"
-          >
-            {loading ? 'Entrando...' : 'Entrar'}
+
+          <button type="submit" disabled={loading} className="w-full btn-ember py-3.5 text-sm mt-2">
+            {loading ? 'Verificando...' : 'Entrar'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-500">
+        <p className="text-center text-ash text-xs mt-6">
           Não tem conta?{' '}
-          <Link to="/register" className="font-medium text-cyan-400 hover:text-cyan-300">
+          <Link to="/registrar" className="text-ember hover:text-ember-bright transition-colors">
             Cadastre-se
           </Link>
         </p>
-      </motion.div>
+      </div>
     </div>
   );
 }

@@ -1,127 +1,115 @@
-import { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useAuth } from '../hooks/useAuth';
-import { useHeroes, useDeleteHero } from '../hooks/useHeroes';
-import { useMetrics } from '../hooks/useMetrics';
-import MetricCard from '../components/MetricCard';
-import HeroCard from '../components/HeroCard';
-import SearchInput from '../components/SearchInput';
-import SkeletonCard from '../components/SkeletonCard';
-import EmptyState from '../components/EmptyState';
+import api from '../api/client';
+import { motion } from 'framer-motion';
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.07 } }
-};
-const itemVariants = {
-  hidden: { opacity: 0, y: 24 },
-  show: { opacity: 1, y: 0 }
-};
+function StatCard({ label, value, icon, delay }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay, duration: 0.4 }}
+      className="card glow-border p-5"
+    >
+      <div className="flex items-start justify-between mb-3">
+        <p className="text-ash text-[0.65rem] uppercase tracking-wider font-heading">{label}</p>
+        <span className="text-ember/40 text-xl">{icon}</span>
+      </div>
+      <p className="font-heading text-parchment text-2xl font-bold">{value}</p>
+    </motion.div>
+  );
+}
 
-export default function DashboardPage() {
-  const { user } = useAuth();
-  const { data: heroes = [], isLoading: heroesLoading } = useHeroes();
-  const { data: metrics, isLoading: metricsLoading } = useMetrics();
-  const deleteHero = useDeleteHero();
-  const [search, setSearch] = useState('');
+export default function Dashboard() {
+  const { data: metrics, isLoading } = useQuery({
+    queryKey: ['herois-metricas'],
+    queryFn: () => api.get('/herois/metricas').then(r => r.data)
+  });
 
-  const filteredHeroes = useMemo(() => {
-    if (!search.trim()) return heroes;
-    const term = search.toLowerCase();
-    return heroes.filter(h =>
-      h.nome.toLowerCase().includes(term) ||
-      h.classe.toLowerCase().includes(term) ||
-      h.guilda_nome?.toLowerCase().includes(term)
-    );
-  }, [heroes, search]);
+  const { data: herois = [] } = useQuery({
+    queryKey: ['herois-recentes'],
+    queryFn: () => api.get('/herois').then(r => r.data)
+  });
 
-  const handleDismiss = (id) => {
-    if (window.confirm('Tem certeza que deseja dispensar este herói?')) {
-      deleteHero.mutate(id);
-    }
-  };
+  const recent = herois.slice(0, 5);
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-wide text-slate-100">
-            Bem-vindo, Recrutador <span className="text-cyan-400">{user?.nome}</span>
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">Gerencie seus heróis e missões</p>
-        </div>
-        <Link
-          to="/herois/novo"
-          className="rounded-lg bg-gradient-to-r from-cyan-500 to-cyan-600 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:from-cyan-400 hover:to-cyan-500"
-        >
-          + Recrutar Herói
-        </Link>
+    <div>
+      <header className="mb-8">
+        <h1 className="font-heading text-parchment text-2xl font-bold tracking-wide">Painel de Controle</h1>
+        <p className="text-ash text-sm mt-1">Visão geral dos seus heróis e operações.</p>
+      </header>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <StatCard
+          label="Total de Heróis"
+          value={isLoading ? '—' : metrics?.total_herois ?? 0}
+          icon="⚔"
+          delay={0}
+        />
+        <StatCard
+          label="Poder Médio"
+          value={isLoading ? '—' : metrics?.media_poder ?? 0}
+          icon="✦"
+          delay={0.08}
+        />
+        <StatCard
+          label="Guilda Mais Forte"
+          value={isLoading ? '—' : metrics?.guilda_mais_forte?.guilda_nome ?? 'Nenhuma'}
+          icon="🏛"
+          delay={0.16}
+        />
       </div>
 
-      {/* Métricas */}
-      {metricsLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {[0, 1, 2].map(i => (
-            <div key={i} className="animate-pulse h-32 rounded-xl bg-slate-900/60" />
-          ))}
+      {/* Recent heroes */}
+      <div className="card p-6">
+        <div className="flex items-center justify-between mb-5">
+          <h2 className="font-heading text-parchment text-sm font-semibold tracking-wide uppercase">Heróis Recentes</h2>
+          <Link to="/herois" className="text-ember text-xs hover:text-ember-bright transition-colors">
+            Ver todos →
+          </Link>
         </div>
-      ) : metrics && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <MetricCard icon="⚔️" label="Total de Heróis" value={metrics.total_herois} color="cyan" delay={0} />
-          <MetricCard icon="⚡" label="Média de Poder" value={metrics.media_poder} color="amber" delay={0.1} />
-          <MetricCard
-            icon="🏰" label="Guilda Mais Forte"
-            value={metrics.guilda_mais_forte?.guilda_nome || 'Nenhuma'}
-            color="pink" delay={0.2}
-          />
-        </div>
-      )}
 
-      {/* Busca */}
-      <SearchInput value={search} onChange={setSearch} />
-
-      {/* Lista de Heróis */}
-      {heroesLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3, 4, 5, 6].map(i => <SkeletonCard key={i} />)}
-        </div>
-      ) : filteredHeroes.length === 0 ? (
-        <EmptyState
-          title={search ? 'Nenhum herói encontrado' : 'Nenhum herói recrutado'}
-          subtitle={search ? 'Tente outro termo de busca' : 'Comece recrutando seu primeiro herói'}
-          action={
-            !search && (
-              <Link
-                to="/herois/novo"
-                className="rounded-lg bg-cyan-500/20 px-5 py-2.5 text-sm font-semibold text-cyan-400 transition hover:bg-cyan-500/30"
-              >
-                Recrutar Herói
-              </Link>
-            )
-          }
-        />
-      ) : (
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="show"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          <AnimatePresence mode="popLayout">
-            {filteredHeroes.map(hero => (
+        {recent.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-ash text-sm mb-3">Nenhum herói recrutado ainda.</p>
+            <Link to="/herois" className="btn-ember inline-block">
+              Recrutar Herói
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {recent.map((h, i) => (
               <motion.div
-                key={hero.id}
-                variants={itemVariants}
-                layout
-                exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.25 } }}
+                key={h.id}
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.2 + i * 0.06 }}
               >
-                <HeroCard hero={hero} onDismiss={handleDismiss} />
+                <Link
+                  to={`/herois/${h.id}`}
+                  className="flex items-center justify-between py-3 px-4 rounded-md bg-slate/30 hover:bg-slate/60 transition-colors group"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-storm flex items-center justify-center text-ember font-heading text-xs font-bold border border-ember/20">
+                      {h.nome[0].toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="text-parchment text-sm font-medium group-hover:text-ember transition-colors">{h.nome}</p>
+                      <p className="text-ash text-[0.65rem]">{h.classe} · {h.guilda_nome}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-ember font-heading text-sm font-bold">{h.poder}</span>
+                    <span className="text-ash text-[0.6rem] block">poder</span>
+                  </div>
+                </Link>
               </motion.div>
             ))}
-          </AnimatePresence>
-        </motion.div>
-      )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

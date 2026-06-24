@@ -1,46 +1,66 @@
-import { createContext, useState, useEffect, useCallback } from 'react';
-import api from '../services/api';
+import { createContext, useContext, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import api from '../api/client';
+import toast from 'react-hot-toast';
 
-export const AuthContext = createContext(null);
+const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem('token'));
-  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    if (token) {
-      api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      api.get('/profile')
-        .then(res => setUser(res.data))
-        .catch(() => { localStorage.removeItem('token'); setToken(null); })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
+  const [user, setUser] = useState(() => {
+    try {
+      const stored = localStorage.getItem('ph_user');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
     }
-  }, [token]);
+  });
 
-  const login = useCallback((tokenValue, userData) => {
-    localStorage.setItem('token', tokenValue);
-    api.defaults.headers.common['Authorization'] = `Bearer ${tokenValue}`;
-    setToken(tokenValue);
-    setUser(userData);
-  }, []);
+  const [token, setToken] = useState(() => localStorage.getItem('ph_token'));
+
+  const login = useCallback(async (email, senha) => {
+    const { data } = await api.post('/auth/login', { email, senha });
+    localStorage.setItem('ph_token', data.token);
+    localStorage.setItem('ph_user', JSON.stringify(data.usuario));
+    setToken(data.token);
+    setUser(data.usuario);
+    navigate('/dashboard');
+  }, [navigate]);
+
+  const register = useCallback(async (nome, email, senha) => {
+    await api.post('/auth/register', { nome, email, senha });
+    toast.success('Conta criada com sucesso! Faça login.');
+    navigate('/login');
+  }, [navigate]);
 
   const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    delete api.defaults.headers.common['Authorization'];
+    localStorage.removeItem('ph_token');
+    localStorage.removeItem('ph_user');
     setToken(null);
     setUser(null);
-  }, []);
+    navigate('/login');
+  }, [navigate]);
 
-  const updateUser = useCallback((userData) => {
-    setUser(userData);
+  const refreshUser = useCallback(async () => {
+    try {
+      const { data } = await api.get('/profile');
+      setUser(data);
+      localStorage.setItem('ph_user', JSON.stringify(data));
+    } catch {
+      /* silent */
+    }
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, token, isAuthenticated: !!token, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be inside AuthProvider');
+  return ctx;
 }
